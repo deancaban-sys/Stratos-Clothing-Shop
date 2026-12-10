@@ -19,9 +19,11 @@
   .signup-form input:focus, .signup-form select:focus { outline:2px solid currentColor; outline-offset:1px; }
   .signup-form .submit {
     margin-top:6px; padding:14px; font:inherit; font-weight:700; cursor:pointer;
-    border:0; border-radius:8px; background:currentColor;
+    border:0; border-radius:8px; background:var(--gold); color:var(--on-gold);
   }
-  .signup-form .submit span { color:var(--bg, #000); mix-blend-mode:normal; filter:invert(1); }
+  .signup-form .submit:hover { background:var(--gold-light); }
+  .auth { justify-content:flex-start; padding-top:80px; padding-bottom:40px; }
+  .auth .foot { position:static; margin-top:24px; }
   .signup-form .submit:disabled { opacity:.5; cursor:not-allowed; }
   .signup-form .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   @media (max-width:480px){ .signup-form .row { grid-template-columns:1fr; } }
@@ -40,7 +42,7 @@
 
   <form id="f" class="signup-form" novalidate>
     <label for="username">Username</label>
-    <input id="username" type="text" placeholder="User" autocomplete="username" minlength="3" maxlength="20" required>
+    <input id="username" type="text" placeholder="e.g. juan_delacruz" autocomplete="username" minlength="3" maxlength="20" required>
 
     <label for="password">Password</label>
     <div class="pw-wrap">
