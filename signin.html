@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Sign In — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .signin-form { display:flex; flex-direction:column; gap:12px; width:100%; max-width:380px; margin:0 auto; text-align:left; }
+  .signin-form label { font-size:.8rem; font-weight:600; opacity:.8; margin-bottom:-6px; }
+  .signin-form input {
+    width:100%; padding:12px 14px; font:inherit; color:inherit; background:transparent;
+    border:1px solid currentColor; border-color:color-mix(in srgb, currentColor 30%, transparent);
+    border-radius:8px; box-sizing:border-box;
+  }
+  .signin-form input:focus { outline:2px solid currentColor; outline-offset:1px; }
+  .signin-form .submit { margin-top:6px; padding:14px; font:inherit; font-weight:700; cursor:pointer; border:0; border-radius:8px; background:currentColor; }
+  .signin-form .submit span { filter:invert(1); }
+  .signin-form .submit:disabled { opacity:.5; cursor:not-allowed; }
+  .pw-wrap { position:relative; }
+  .pw-wrap button { position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:0; color:inherit; cursor:pointer; font-size:.75rem; opacity:.7; }
+  .pw-wrap input { padding-right:56px; }
+  .form-msg.success { color:#2e9e5b; }
+  .have { margin-top:14px; font-size:.9rem; }
+  .or { text-align:center; font-size:.8rem; opacity:.6; margin:4px 0; }
+  .google-btn { padding:13px; font:inherit; font-weight:600; cursor:pointer; color:inherit; background:transparent;
+    border:1px solid currentColor; border-color:color-mix(in srgb, currentColor 30%, transparent); border-radius:8px; }
+  .google-btn:hover { background:color-mix(in srgb, currentColor 8%, transparent); }
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html" aria-label="Back to home"><span aria-hidden="true">&larr;</span> Back to home</a>
+<main class="auth">
+  <a href="index.html" class="big-mark" aria-label="Back to home">S<sup>✦</sup></a>
+  <h1>Sign In</h1>
+  <p class="lead" id="lead">Enter your username and password to continue.</p>
+  <p class="form-msg success" id="ok" role="status"></p>
+
+  <form id="f" class="signin-form" novalidate>
+    <label for="username">Username</label>
+    <input id="username" type="text" placeholder="Username" autocomplete="username" required>
+
+    <label for="password">Password</label>
+    <div class="pw-wrap">
+      <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+      <button type="button" id="toggle" aria-label="Show password">Show</button>
+    </div>
+
+    <p class="form-msg error" id="err" role="alert"></p>
+    <button type="submit" class="submit"><span>Sign In</span></button>
+
+    <div class="or">or</div>
+    <button type="button" id="googleBtn" class="google-btn">Continue with Google</button>
+
+    <p class="tiny">By continuing, you agree to our <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+  </form>
+
+  <p class="have">New to Stratos? <a href="signup.html">Create an account</a></p>
+  <a class="foot" href="privacy.html">Privacy policy</a>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+<script src="js/db.js"></script>
+<script src="js/accounts.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = new URLSearchParams(location.search);
+
+  // Arrived from Sign Up: show confirmation, prefill username, focus password
+  if (q.get('registered') === '1') {
+    $('ok').textContent = 'Account created! Sign in with your username and password.';
+    $('username').value = q.get('username') || '';
+    $('password').focus();
+  }
+
+  $('toggle').addEventListener('click', function () {
+    var p = $('password'), show = p.type === 'password';
+    p.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Hide' : 'Show';
+  });
+
+  $('f').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var u = $('username').value.trim(), p = $('password').value, err = $('err');
+    if (!u || !p) { err.textContent = 'Please enter your username and password.'; return; }
+    err.textContent = ''; $('ok').textContent = '';
+    var btn = e.target.querySelector('.submit'); btn.disabled = true;
+
+    var r = await StratosAccounts.signIn(u, p);
+    if (r.error) { err.textContent = r.error; btn.disabled = false; return; }
+
+    var nx = q.get('next');
+    location.href = /^[a-z]+\.html$/.test(nx || '') ? nx : 'index.html';
+  });
+
+  // Google sign-in
+  $('googleBtn').addEventListener('click', async function () {
+    sessionStorage.setItem('stratosGoogle', '1');
+    var r = await Stratos.db.signInWithGoogle();
+    if (r && r.error) { sessionStorage.removeItem('stratosGoogle'); $('err').textContent = r.error; }
+  });
+
+  // Returning from Google: copy the Supabase session into the Stratos session, then go home
+  if (sessionStorage.getItem('stratosGoogle') && Stratos.db && Stratos.db.enabled) {
+    var hashErr = new URLSearchParams(location.hash.slice(1)).get('error_description') || q.get('error_description');
+    if (hashErr) {
+      sessionStorage.removeItem('stratosGoogle');
+      $('err').textContent = hashErr;
+    } else {
+      Stratos.db.client.auth.getSession().then(function (res) {
+        var s = res.data && res.data.session;
+        if (!s) return;
+        sessionStorage.removeItem('stratosGoogle');
+        var m = s.user.user_metadata || {};
+        var email = s.user.email.toLowerCase();
+        localStorage.setItem('stratosSession', JSON.stringify({
+          username: email, name: m.full_name || m.name || email, at: Date.now()
+        }));
+        location.href = 'index.html';
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>

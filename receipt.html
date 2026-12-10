@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var t;try{t=localStorage.getItem("stratosTheme")}catch(e){}if(!t)t=window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)})()</script>
+<title>Receipt — Stratos Clothing</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+  .rcpt{margin:18px 0;border:1px solid #c9a23f;border-radius:10px;overflow:hidden;text-align:left}
+  .rcpt h3{margin:0;padding:12px 16px;font-size:12px;letter-spacing:.14em;border-bottom:1px solid rgba(201,162,63,.45);background:rgba(201,162,63,.1)}
+  .rcpt .line{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid rgba(201,162,63,.2)}
+  .rcpt .line small{display:block;color:var(--muted);margin-top:2px}
+  .rcpt .line .amt{white-space:nowrap}
+  .rcpt .tot{display:flex;justify-content:space-between;padding:8px 16px;font-size:14px}
+  .rcpt .tot.grand{font-weight:700;font-size:16px;padding:12px 16px;border-top:1px solid rgba(201,162,63,.45)}
+  .rcpt dl{margin:0;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px}
+  .rcpt dt{color:var(--muted)}
+  .rcpt dd{margin:0;word-break:break-word}
+  .receipt-ref{font-size:20px;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+  .badge-pending{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid #f5a623;color:#f5a623;background:rgba(245,166,35,.14)}
+  [data-theme="light"] .badge-pending{color:#b45309;border-color:#b45309}
+  .actions-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  @media print{.navbar,#footer,#logoMount,.no-print{display:none!important}}
+</style>
+</head>
+<body>
+<a class="back-btn" href="index.html" aria-label="Back to home"><span aria-hidden="true">&larr;</span> Back to home</a>
+<div class="page">
+  <main>
+    <div id="logoMount"></div>
+    <div class="cart-wrap">
+      <div id="box"><p class="notice">Loading…</p></div>
+    </div>
+  </main>
+  <div id="footer"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/main.js"></script>
+<script src="js/db.js"></script>
+<script src="js/accounts.js"></script>
+<script>
+(function () {
+  var S = window.Stratos, box = document.getElementById('box');
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function peso(n) { return '₱' + Number(n).toLocaleString('en-PH', { maximumFractionDigits: 2 }); }
+  function read(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+
+  document.getElementById('logoMount').innerHTML = S.bigLogo('<nav class="subnav"><a href="index.html">HOME</a><a href="index.html#products">SHOP</a><a href="orders.html">MY ORDERS</a></nav>');
+
+  var localUser = window.StratosAccounts ? StratosAccounts.currentUser() : null;
+  var me = (S.getUser && S.getUser()) || (localUser && localUser.username) || null;
+  var id = new URLSearchParams(location.search).get('id') || '';
+
+  if (!me) {
+    box.innerHTML = '<p class="notice">Please <a class="gold" style="text-decoration:underline" href="signin.html?next=orders.html">sign in</a> to see your receipt.</p>';
+    return;
+  }
+
+  // The receipt snapshot saved at checkout, or (for username/password accounts) the saved order itself
+  var o = read('stratosReceipt:' + id);
+  if (!o) o = (read('stratosOrders') || []).filter(function (x) { return x.id === id; })[0] || null;
+
+  if (!o || (o.username && o.username !== me)) {
+    box.innerHTML = '<h1>Receipt not found</h1><p class="notice">We could not find this receipt on this device.</p>' +
+      '<p><a class="btn btn-gold btn-sm" href="orders.html">View my orders</a></p>';
+    return;
+  }
+
+  var gc = o.payment === 'GCash';
+  var rows = (o.items || []).map(function (i) {
+    return '<div class="line"><div><strong>Stratos ' + esc(i.name) + '</strong><small>' + esc(i.color) + ' · Size ' + esc(i.size) + ' · ' + peso(i.price) + ' each</small>' +
+      '<small>Quantity: ' + esc(i.qty) + '</small></div><div class="amt">' + peso(i.price * i.qty) + '</div></div>';
+  }).join('');
+  var sub = Number(o.subtotal), disc = Number(o.discount) || 0, total = Number(o.total);
+
+  box.innerHTML =
+    '<h1>' + (gc ? 'Payment Receipt' : 'Order Receipt') + '</h1>' +
+    '<p class="notice">Thank you for your order! ' + (gc ? 'We will check your GCash payment and confirm your order shortly.' : '') + '</p>' +
+    '<div class="rcpt"><h3>RECEIPT</h3><dl>' +
+      '<dt>Order no.</dt><dd>#' + esc(o.id) + '</dd>' +
+      '<dt>Date</dt><dd>' + esc(new Date(o.createdAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' })) + '</dd>' +
+      '<dt>Payment</dt><dd>' + (gc ? 'GCash' : 'Cash on Delivery') + '</dd>' +
+      (gc ? '<dt>Reference code</dt><dd class="receipt-ref">' + esc(o.gcashRef) + '</dd>' +
+            '<dt>Payment status</dt><dd><span class="badge-pending">Awaiting verification</span></dd>' : '') +
+    '</dl></div>' +
+    '<div class="rcpt"><h3>PRODUCTS</h3>' + rows +
+      '<div class="tot"><span>Subtotal</span><span>' + peso(sub) + '</span></div>' +
+      (disc ? '<div class="tot"><span>New-member 20% off</span><span>−' + peso(disc) + '</span></div>' : '') +
+      '<div class="tot grand"><span>' + (gc ? 'Total (GCash)' : 'Total to pay (cash on delivery)') + '</span><span>' + peso(total) + '</span></div></div>' +
+    '<div class="rcpt"><h3>CUSTOMER DETAILS</h3><dl><dt>Name</dt><dd>' + esc(o.recipient) + '</dd><dt>Phone</dt><dd>' + esc(o.phone) +
+      '</dd><dt>City</dt><dd>' + esc(o.city || '') + '</dd><dt>Address</dt><dd>' + esc(o.address) + '</dd></dl></div>' +
+    '<div class="actions-row no-print"><a class="btn btn-gold btn-sm" href="orders.html">View my orders</a>' +
+      '<button class="btn btn-outline btn-sm" type="button" id="printBtn">Print / save receipt</button>' +
+      '<a class="btn btn-outline btn-sm" href="index.html">Back to home</a></div>';
+
+  document.getElementById('printBtn').onclick = function () { window.print(); };
+})();
+</script>
+</body>
+</html>
