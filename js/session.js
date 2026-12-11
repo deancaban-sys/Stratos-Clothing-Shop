@@ -228,3 +228,12 @@
     if (nav) new MutationObserver(stripAuth).observe(nav, { childList: true, subtree: true });
   }
 })();
+/* Google / Supabase sign-in: if the navbar already shows the account avatar, hide the Sign in / Sign up pills */
+(function () {
+  try {
+    if (window.Stratos && Stratos.getUser && Stratos.getUser()) {
+      var b = document.querySelector('.sx-bar.sx-out');
+      if (b) b.remove();
+    }
+  } catch (e) {}
+})();
