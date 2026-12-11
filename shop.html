@@ -113,5 +113,78 @@
   }
 })();
 </script>
+<style>
+  .zoom-btn{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:1px solid #c9a23f;background:rgba(0,0,0,.7);color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;cursor:zoom-in;z-index:2}
+  .zoom-btn:hover{background:#c9a23f;color:#111}
+  #hoverPrev{position:fixed;z-index:200;width:340px;aspect-ratio:1/1;background:#d6bc85;border:1px solid #c9a23f;border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.6);pointer-events:none;display:none;overflow:hidden}
+  #hoverPrev img,#lightbox img{display:block;width:100%;height:100%;object-fit:contain}
+  #lightbox{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:20px}
+  #lightbox.open{display:flex}
+  #lightbox .lb-img{width:min(88vw,560px);aspect-ratio:1/1;max-height:78vh;background:#d6bc85;border-radius:10px;overflow:hidden}
+  #lightbox .lb-cap{color:#fff;font:700 .8rem Inter,system-ui,sans-serif;letter-spacing:.14em}
+  #lightbox .lb-btn{position:absolute;width:44px;height:44px;border-radius:50%;border:1px solid #c9a23f;background:rgba(0,0,0,.7);color:#fff;font-size:22px;cursor:pointer}
+  #lightbox .lb-btn:hover{background:#c9a23f;color:#111}
+  #lightbox .lb-close{top:16px;right:16px}
+  #lightbox .lb-prev{left:16px;top:50%}
+  #lightbox .lb-next{right:16px;top:50%}
+</style>
+<script>
+(function () {
+  var sw = [].slice.call(document.querySelectorAll('.swatch')).filter(function (s) { return s.querySelector('img'); });
+  if (!sw.length) return;
+  function src(s) { return s.querySelector('img').getAttribute('src'); }
+  function nm(s) { return s.getAttribute('aria-label') || ''; }
+
+  // hover preview (mouse devices only)
+  var prev = document.createElement('div'); prev.id = 'hoverPrev'; prev.innerHTML = '<img alt="">';
+  document.body.appendChild(prev);
+  var canHover = window.matchMedia && matchMedia('(hover: hover)').matches;
+  function place(e) {
+    var w = 340, x = e.clientX + 24, y = e.clientY - w / 2;
+    if (x + w > innerWidth - 10) x = e.clientX - w - 24;
+    y = Math.max(10, Math.min(y, innerHeight - w - 10));
+    prev.style.left = x + 'px'; prev.style.top = y + 'px';
+  }
+
+  // full-screen viewer
+  var lb = document.createElement('div'); lb.id = 'lightbox';
+  lb.innerHTML = '<button class="lb-btn lb-close" aria-label="Close">✕</button>' +
+    '<button class="lb-btn lb-prev" aria-label="Previous">‹</button>' +
+    '<div class="lb-img"><img alt=""></div><div class="lb-cap"></div>' +
+    '<button class="lb-btn lb-next" aria-label="Next">›</button>';
+  document.body.appendChild(lb);
+  var cur = 0;
+  function show(i) {
+    cur = (i + sw.length) % sw.length;
+    lb.querySelector('img').src = src(sw[cur]);
+    lb.querySelector('.lb-cap').textContent = nm(sw[cur]).toUpperCase();
+    lb.classList.add('open');
+  }
+  function close() { lb.classList.remove('open'); }
+  lb.querySelector('.lb-close').onclick = close;
+  lb.querySelector('.lb-prev').onclick = function (e) { e.stopPropagation(); show(cur - 1); };
+  lb.querySelector('.lb-next').onclick = function (e) { e.stopPropagation(); show(cur + 1); };
+  lb.onclick = function (e) { if (e.target === lb) close(); };
+  document.addEventListener('keydown', function (e) {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') show(cur - 1);
+    if (e.key === 'ArrowRight') show(cur + 1);
+  });
+
+  sw.forEach(function (s, i) {
+    // magnifier button: opens the big view without changing the selected color
+    var z = document.createElement('span');
+    z.className = 'zoom-btn'; z.setAttribute('role', 'button'); z.setAttribute('aria-label', 'View larger'); z.textContent = '⤢';
+    z.onclick = function (e) { e.stopPropagation(); e.preventDefault(); prev.style.display = 'none'; show(i); };
+    s.appendChild(z);
+    if (canHover) {
+      s.addEventListener('mouseenter', function (e) { prev.querySelector('img').src = src(s); prev.style.display = 'block'; place(e); });
+      s.addEventListener('mousemove', place);
+      s.addEventListener('mouseleave', function () { prev.style.display = 'none'; });
+    }
+  });
+})();
+</script>
 </body>
 </html>
