@@ -66,8 +66,7 @@
   bar.className = 'sx-bar';
   if (user) {
     bar.innerHTML = '<span>Hi, ' + esc((user.name || user.username).split(' ')[0]) + '</span>' +
-      '<a href="orders.html" id="sxOrders">My Orders</a>' +
-      '<button type="button" id="sxOut">Sign out</button>';
+      '<a href="orders.html" id="sxOrders">My Orders</a>';
   } else {
     bar.classList.add('sx-out');
     bar.innerHTML = '<a class="sx-btn sx-in" href="signin.html?next=index.html">Sign in</a><a class="sx-btn sx-up" href="signup.html">Sign up</a>';
@@ -228,6 +227,7 @@
     if (nav) new MutationObserver(stripAuth).observe(nav, { childList: true, subtree: true });
   }
 })();
+
 /* Google / Supabase sign-in: if the navbar already shows the account avatar, hide the Sign in / Sign up pills */
 (function () {
   try {
